@@ -1,17 +1,29 @@
 # Install script for ESP32 C3 Xbox UI project dependencies
 # Run this script to install required tools
 
+$arduinoCliPath = "$env:USERPROFILE\bin\arduino-cli.exe"
+$extractPath = "$env:USERPROFILE\bin"
+
 # Install Arduino CLI if not already installed
-if (!(Get-Command arduino-cli -ErrorAction SilentlyContinue)) {
+if (!(Test-Path $arduinoCliPath) -and !(Get-Command arduino-cli -ErrorAction SilentlyContinue)) {
     Write-Host "Installing Arduino CLI..."
     
-    # Try using Chocolatey if available
-    if (Get-Command choco -ErrorAction SilentlyContinue) {
-        choco install arduino-cli -y
-    } else {
-        Write-Host "Chocolatey not found. Please install Chocolatey or download Arduino CLI manually from https://arduino.github.io/arduino-cli/installation/"
-        exit 1
+    Write-Host "Downloading Arduino CLI manually..."
+    $url = "https://downloads.arduino.cc/arduino-cli/arduino-cli_latest_Windows_64bit.zip"
+    $zipPath = "$env:TEMP\arduino-cli.zip"
+    if (!(Test-Path $extractPath)) { 
+        New-Item -ItemType Directory -Path $extractPath -Force
     }
+    Invoke-WebRequest -Uri $url -OutFile $zipPath
+    Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
+    
+    # Ensure PATH is updated
+    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    if ($userPath -notlike "*$extractPath*") {
+        $newPath = "$userPath;$extractPath"
+        [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
+    }
+    $env:PATH = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
 } else {
     Write-Host "Arduino CLI is already installed."
 }
