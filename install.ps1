@@ -1,8 +1,16 @@
 # Install script for ESP32 C3 Xbox UI project dependencies
 # Run this script to install required tools
 
-$arduinoCliPath = "$env:USERPROFILE\bin\arduino-cli.exe"
-$extractPath = "$env:USERPROFILE\bin"
+$arduinoCliPath = "${env:USERPROFILE}\bin\arduino-cli.exe"
+$extractPath = "${env:USERPROFILE}\bin"
+
+# Ensure PATH includes the bin directory
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if ($userPath -notlike "*$extractPath*") {
+    $newPath = "$userPath;$extractPath"
+    [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
+}
+$env:PATH = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
 
 # Install Arduino CLI if not already installed
 if (!(Test-Path $arduinoCliPath) -and !(Get-Command arduino-cli -ErrorAction SilentlyContinue)) {
@@ -10,20 +18,18 @@ if (!(Test-Path $arduinoCliPath) -and !(Get-Command arduino-cli -ErrorAction Sil
     
     Write-Host "Downloading Arduino CLI manually..."
     $url = "https://downloads.arduino.cc/arduino-cli/arduino-cli_latest_Windows_64bit.zip"
-    $zipPath = "$env:TEMP\arduino-cli.zip"
+    $zipPath = "${env:TEMP}\arduino-cli.zip"
     if (!(Test-Path $extractPath)) { 
         New-Item -ItemType Directory -Path $extractPath -Force
     }
     Invoke-WebRequest -Uri $url -OutFile $zipPath
     Expand-Archive -Path $zipPath -DestinationPath $extractPath -Force
     
-    # Ensure PATH is updated
-    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-    if ($userPath -notlike "*$extractPath*") {
-        $newPath = "$userPath;$extractPath"
-        [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
+    # Verify installation
+    if (!(Get-Command arduino-cli -ErrorAction SilentlyContinue)) {
+        Write-Host "Failed to install Arduino CLI."
+        exit 1
     }
-    $env:PATH = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
 } else {
     Write-Host "Arduino CLI is already installed."
 }
