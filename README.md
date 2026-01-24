@@ -90,3 +90,16 @@ Edit `build.ps1` to adjust:
 - Compilation time: ~24-26 seconds (using `--build-path`)
 - Memory usage: 54% program space, 7% RAM
 - BLE stack: NimBLE for low power consumption
+
+## Development Notes
+
+This project uses Arduino CLI for building instead of the Arduino IDE, providing a command-line workflow suitable for automation and CI/CD. Key challenges encountered during setup included:
+
+- **Arduino CLI Installation**: Chocolatey installation failed on Windows due to permissions; resolved with manual download and PATH configuration.
+- **PATH Management**: Ensuring Arduino CLI is accessible across sessions required permanent user PATH updates.
+- **Build Tooling**: Adapted Makefile to PowerShell (`build.ps1`) for Windows compatibility, translating targets to functions.
+- **Build Paths**: Switched from deprecated `--build-cache-path` to `--build-path` for better performance and reliability.
+- **Logging**: Implemented output redirection to `build.log` for clean console output and detailed error capture.
+- **Device Reset**: Added serial port manipulation for hardware reset, as Arduino CLI lacks a built-in reset command.
+
+The setup prioritizes reliability, with automated installation, comprehensive logging, and cross-platform compatibility. Check `build.log` after compilation for diagnostics.
