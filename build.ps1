@@ -2,6 +2,10 @@
 # Equivalent to Makefile, using PowerShell
 # Requires Arduino CLI installed (run install.ps1 first)
 
+param(
+    [string]$Action = "compile"
+)
+
 # Ensure PATH includes the bin directory
 $extractPath = "${env:USERPROFILE}\bin"
 $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -49,11 +53,6 @@ function Monitor {
     Write-Host "Monitoring serial output on port $PORT..."
     & arduino-cli monitor --port $PORT --fqbn $FQBN
 }
-
-# Main logic: accept command line argument
-param(
-    [string]$Action = "compile"
-)
 
 switch ($Action.ToLower()) {
     "compile" { Compile }
