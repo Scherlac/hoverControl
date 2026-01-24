@@ -20,18 +20,18 @@ $FQBN = "esp32:esp32:esp32c3"
 $SKETCH_DIR = "."
 $BUILD_CACHE = ".build_cache"
 $JOBS = 4  # Number of parallel jobs for compilation
-$PORT = "COM3"  # Replace with your actual port
+$PORT = "COM7"  # Replace with your actual port
 
 # Function to compile the sketch
 function Compile {
     Write-Host "Compiling the sketch..."
-    & arduino-cli compile --fqbn $FQBN --build-cache-path $BUILD_CACHE --jobs $JOBS $SKETCH_DIR
+    & arduino-cli compile --fqbn $FQBN --build-path $BUILD_CACHE --jobs $JOBS $SKETCH_DIR
 }
 
 # Function to upload to board
 function Upload {
     Write-Host "Uploading to board on port $PORT..."
-    & arduino-cli upload --fqbn $FQBN --port $PORT $SKETCH_DIR
+    & arduino-cli upload --fqbn $FQBN --port $PORT --input-dir $BUILD_CACHE $SKETCH_DIR
 }
 
 # Function to compile and upload
@@ -48,10 +48,10 @@ function Clean {
     & arduino-cli cache clean
 }
 
-# Function to monitor serial output
-function Monitor {
-    Write-Host "Monitoring serial output on port $PORT..."
-    & arduino-cli monitor --port $PORT --fqbn $FQBN
+# Function to list available boards/ports
+function ListPorts {
+    Write-Host "Listing available boards and ports..."
+    & arduino-cli board list
 }
 
 switch ($Action.ToLower()) {
@@ -60,5 +60,6 @@ switch ($Action.ToLower()) {
     "deploy" { Deploy }
     "clean" { Clean }
     "monitor" { Monitor }
-    default { Write-Host "Usage: .\build.ps1 [compile|upload|deploy|clean|monitor]"; exit 1 }
+    "listports" { ListPorts }
+    default { Write-Host "Usage: .\build.ps1 [compile|upload|deploy|clean|monitor|listports]"; exit 1 }
 }
