@@ -19,7 +19,7 @@ $env:PATH = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Envir
 $FQBN = "esp32:esp32:esp32c3"
 $SKETCH_DIR = "."
 $BUILD_CACHE = ".build_cache"
-$JOBS = 4  # Number of parallel jobs for compilation
+$JOBS = 16  # Number of parallel jobs for compilation
 $PORT = "COM7"  # Replace with your actual port
 
 # Function to compile the sketch
