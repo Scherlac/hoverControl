@@ -54,6 +54,31 @@ function ListPorts {
     & arduino-cli board list
 }
 
+# Function to monitor serial output
+function Monitor {
+    Write-Host "Monitoring serial output on port $PORT..."
+    & arduino-cli monitor --port $PORT --fqbn $FQBN
+}
+
+# Function to reset the device
+function ResetDevice {
+    Write-Host "Resetting device on port $PORT..."
+    try {
+        $serialPort = New-Object System.IO.Ports.SerialPort $PORT, 9600, None, 8, One
+        $serialPort.Open()
+        $serialPort.DtrEnable = $false  # DTR low to reset
+        $serialPort.RtsEnable = $true   # RTS high
+        Start-Sleep -Milliseconds 100
+        $serialPort.DtrEnable = $true   # DTR high
+        $serialPort.RtsEnable = $false  # RTS low
+        Start-Sleep -Milliseconds 100
+        $serialPort.Close()
+        Write-Host "Device reset complete."
+    } catch {
+        Write-Host "Failed to reset device: $_"
+    }
+}
+
 switch ($Action.ToLower()) {
     "compile" { Compile }
     "upload" { Upload }
@@ -61,5 +86,6 @@ switch ($Action.ToLower()) {
     "clean" { Clean }
     "monitor" { Monitor }
     "listports" { ListPorts }
-    default { Write-Host "Usage: .\build.ps1 [compile|upload|deploy|clean|monitor|listports]"; exit 1 }
+    "reset" { ResetDevice }
+    default { Write-Host "Usage: .\build.ps1 [compile|upload|deploy|clean|monitor|listports|reset]"; exit 1 }
 }
