@@ -19,6 +19,7 @@ int i = 0;
 int delta = size / 2 - size / 5;
 int x;
 int y;
+int mode = 1; // 0: direct , 1: smooth , 2: additive
 
 #define THROTLE_MAX 1.0
 #define THROTLE_min 0.0
@@ -31,8 +32,14 @@ void onValueChanged(XboxControlsState &s) {
   x = (int)(s.leftStickX * delta); // s.leftStickX -->  -1..1 ; delta 40/2 -> 20 ;  40/5  -> 8  20 -8  --> -12...12
   y = (int)(s.leftStickY * delta);
   targetThrotle = s.rightTrigger - s.leftTrigger;
+
+  // mode switch - press A button to switch modes
+  if (s.buttonA != 0) {
+    mode = (mode + 1) % 3;  // mode 0 --> mode + 1 -> 1 --> 1 % 3 --> 1
+  }
   
 }
+
 
 
 void myprogi(int x, int y, int throtle) {
@@ -67,19 +74,36 @@ void loop() {
  
   if ((i % 33) == 0) {
     // 0.033 sec
-    float update_factor = 0.02;
-    throtle = (1.0 - update_factor) * throtle + update_factor * targetThrotle;
+    float update_factor = 0.03;
+
+    if (mode == 0) {
+      // direct
+      throtle = targetThrotle;
+    } else if (mode == 1) {
+      // smooth
+      update_factor = 0.02;
+      throtle = (1.0 - update_factor) * throtle + update_factor * targetThrotle;
+    } else if (mode == 2) {
+      // additive
+      update_factor = 0.03;
+      throtle = throtle + update_factor * targetThrotle;
+    } 
+
     // limits
 
-    if (throtle < 0.0) {
-      throtle = 0.0;
+    if (throtle > THROTLE_MAX) {
+      throtle = THROTLE_MAX;
+    }
+
+    if (throtle < THROTLE_min) {
+      throtle = THROTLE_min;
     }
 
   }
 
   if ((i % 100) == 0) {
     // 0.1 sec
-    myprogi(-x, y, (int)(throtle));
+    myprogi(-x, y, (int)(throtle*40.0));
   }
 
   // if ( (i % 12) == 0) {
