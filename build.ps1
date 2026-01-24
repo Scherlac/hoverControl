@@ -25,7 +25,13 @@ $PORT = "COM7"  # Replace with your actual port
 # Function to compile the sketch
 function Compile {
     Write-Host "Compiling the sketch..."
-    & arduino-cli compile --fqbn $FQBN --build-path $BUILD_CACHE --jobs $JOBS $SKETCH_DIR
+    $logFile = "build.log"
+    & arduino-cli compile --fqbn $FQBN --build-path $BUILD_CACHE --jobs $JOBS --log-file $logFile --log-level info $SKETCH_DIR
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "Compilation successful. Check $logFile for details."
+    } else {
+        Write-Host "Compilation failed. Check $logFile for errors."
+    }
 }
 
 # Function to upload to board

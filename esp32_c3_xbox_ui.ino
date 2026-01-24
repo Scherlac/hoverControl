@@ -37,7 +37,7 @@ void onValueChanged(XboxControlsState &s) {
 
 void myprogi(int x, int y, int throtle) {
   u8g2.clearBuffer(); // clear the internal memory
-  u8g2.drawFrame(xOffset+width, yOffset+height, -10, -throtle); //draw a frame around the border
+  u8g2.drawFrame(xOffset + 0, yOffset + 0, 10, throtle); //draw a frame around the border
   u8g2.drawCircle(xOffset + width/2, yOffset + height/2, size / 2, U8G2_DRAW_ALL);
   u8g2.drawCircle(xOffset + width/2 + x, yOffset + height/2 + y, size / 5, U8G2_DRAW_ALL);
 
