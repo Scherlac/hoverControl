@@ -38,9 +38,13 @@ if (!(Test-Path $arduinoCliPath) -and !(Get-Command arduino-cli -ErrorAction Sil
 Write-Host "Installing ESP32 core..."
 arduino-cli core install esp32:esp32
 
+# Update library index
+Write-Host "Updating library index..."
+arduino-cli lib update-index
+
 # Install required libraries
 Write-Host "Installing BLE-Gamepad-Client library..."
-arduino-cli lib install "BLE-Gamepad-Client"
+arduino-cli lib install "BLE-Gamepad-Client@0.11.0"
 
 Write-Host "Installing NimBLE-Arduino library..."
 arduino-cli lib install "NimBLE-Arduino"
