@@ -4,7 +4,7 @@
     "/workspace/hoverControl"
   ],
   "project_packages": [
-    "BLE-Gamepad-Client@0.11.0",
+    "BLE-Gamepad-Client@0.12.1",
     "NimBLE-Arduino",
     "U8g2"
   ],
