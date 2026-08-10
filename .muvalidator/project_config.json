@@ -1,5 +1,5 @@
 {
-  "extends": "../../muValidator/platforms/arduino_esp32c3.json",
+  "extends": "arduino_esp32c3.json",
   "include_dirs": [
     "/workspace/hoverControl"
   ],
