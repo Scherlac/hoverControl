@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import argparse
+from collections import deque
 import time
 
 from .controller import ControllerReader, list_controllers
 from .hid_probe import HidControllerReader, dump_reports, list_hid_devices
+from .protocol import ButtonEvent
 from .serial_relay import SerialRelay
 
 
@@ -19,6 +21,8 @@ def main() -> None:
     parser.add_argument("--hid-dump", action="store_true", help="print raw PG-SW038 HID input reports")
     parser.add_argument("--hid-index", type=int, default=0)
     parser.add_argument("--hid", action="store_true", help="relay the PG-SW038 raw HID gamepad interface")
+    parser.add_argument("--input-rate", type=float, default=200.0,
+                        help="maximum HID polling rate in Hz")
     parser.add_argument("--count", type=int, default=20)
     parser.add_argument("--timeout", type=int, default=1000, help="HID read timeout in milliseconds")
     args = parser.parse_args()
@@ -34,24 +38,46 @@ def main() -> None:
     if args.hid:
         if not args.port and not args.test:
             raise SystemExit("--port is required when relaying.")
+        if args.rate <= 0 or args.input_rate <= 0:
+            raise SystemExit("--rate and --input-rate must be greater than zero.")
         reader = HidControllerReader(args.hid_index)
-        interval = 1.0 / args.rate
+        analog_interval = 1.0 / args.rate
+        input_timeout_ms = max(1, int(1000.0 / args.input_rate))
         sequence = 0
+        last_buttons: int | None = None
+        button_events: deque[tuple[float, ButtonEvent]] = deque()
+        next_analog = 0.0
         relay = SerialRelay(args.port) if args.port else None
         print(f"Relaying PG-SW038 HID interface {args.hid_index} at {args.rate:g} Hz.")
         try:
             while True:
-                state = reader.read(sequence)
+                now = time.monotonic()
+                state = reader.read(sequence, input_timeout_ms)
+                if last_buttons is None:
+                    last_buttons = state.buttons
+                elif state.buttons != last_buttons:
+                    button_events.append((now, ButtonEvent(sequence, state.buttons)))
+                    last_buttons = state.buttons
+
+                cutoff = now - 0.350
+                while button_events and button_events[0][0] < cutoff:
+                    button_events.popleft()
+
                 if relay:
-                    relay.send(state)
-                else:
+                    for _ in range(min(4, len(button_events))):
+                        relay.send(button_events.popleft()[1])
+                    if now >= next_analog:
+                        relay.send(state)
+                        next_analog = now + analog_interval
+                elif now >= next_analog or button_events:
                     print(state)
+                    next_analog = now + analog_interval
                 sequence += 1
-                time.sleep(interval)
         except KeyboardInterrupt:
             pass
         finally:
             if relay:
+                relay.send(ButtonEvent(sequence, 0))
                 relay.send(reader.neutral(sequence))
                 relay.close()
             reader.close()

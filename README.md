@@ -54,6 +54,10 @@ PC-to-ESP32 USB link are separate transports.
 - The display driver is U8g2 with a 128x64 SSD1306 buffer; the physical
   72x40 display is drawn at an offset inside that buffer.
 - The relay serial speed is `115200` baud.
+- Analogue controller samples are decimated to 30 Hz by default while the
+  Windows HID reader polls at up to 200 Hz. Button transitions use separate
+  `BTN` packets, are queued ahead of analogue updates, and are discarded after
+  350 ms if the serial link cannot keep up.
 - **USB CDC On Boot must be enabled**. Without
   `--board-options CDCOnBoot=cdc`, flashing succeeds through the ROM
   bootloader but the running sketch does not receive data through the native
@@ -175,7 +179,9 @@ seconds). Windows exposes it as a ShanWan HID device with VID `0x1949` and PID
 `0x0402`. Its gamepad HID interface uses report ID `7`, four unsigned 8-bit
 axes, a 16-bit button field, and two 8-bit trigger values. The Python relay
 normalizes axes to `-1.0..1.0`, triggers to `0.0..1.0`, and forwards the
-resulting `JOY` packet to the ESP32-C3.
+resulting `JOY` packet to the ESP32-C3. `BTN` packets carry button-state
+transitions independently so decimating analogue samples does not discard
+short button presses.
 
 The current firmware is an input/display relay only. It does not drive motor
 outputs; motor control must be added separately after the input path and

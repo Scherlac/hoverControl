@@ -23,10 +23,25 @@ uint8_t mode = 1;
 char inputBuffer[128];
 size_t inputLength = 0;
 
+void applyButtons(uint32_t buttonBits) {
+  buttons = buttonBits;
+  bool pressedA = (buttons & 1U) != 0;
+  if (pressedA && !previousA) {
+    mode = (mode + 1) % 3;
+  }
+  previousA = pressedA;
+}
+
 void applyInput(const char *line) {
   unsigned long sequence;
-  float lx, ly, rx, ry, lt, rt;
   unsigned long buttonBits;
+  if (sscanf(line, "BTN,%lu,%lu", &sequence, &buttonBits) == 2) {
+    applyButtons(static_cast<uint32_t>(buttonBits));
+    lastInputMs = millis();
+    return;
+  }
+
+  float lx, ly, rx, ry, lt, rt;
   if (sscanf(line, "JOY,%lu,%f,%f,%f,%f,%f,%f,%lu",
              &sequence, &lx, &ly, &rx, &ry, &lt, &rt, &buttonBits) != 8) {
     return;
@@ -35,12 +50,7 @@ void applyInput(const char *line) {
   leftX = constrain(lx, -1.0f, 1.0f);
   leftY = constrain(ly, -1.0f, 1.0f);
   targetThrottle = constrain(rt, 0.0f, 1.0f) - constrain(lt, 0.0f, 1.0f);
-  buttons = static_cast<uint32_t>(buttonBits);
-  bool pressedA = (buttons & 1U) != 0;
-  if (pressedA && !previousA) {
-    mode = (mode + 1) % 3;
-  }
-  previousA = pressedA;
+  applyButtons(static_cast<uint32_t>(buttonBits));
   lastInputMs = millis();
 }
 

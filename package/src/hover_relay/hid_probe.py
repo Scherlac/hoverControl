@@ -73,9 +73,9 @@ class HidControllerReader:
         self._device.open_path(devices[device_index]["path"])
         self._last = InputState.neutral(0)
 
-    def read(self, sequence: int) -> InputState:
+    def read(self, sequence: int, timeout_ms: int = 100) -> InputState:
         try:
-            report = self._device.read(64, 100)
+            report = self._device.read(64, timeout_ms)
         except OSError as error:
             raise RuntimeError("Could not read the PG-SW038 HID report.") from error
         state = decode_report(report, sequence)

@@ -33,3 +33,12 @@ class InputState:
     @classmethod
     def neutral(cls, sequence: int) -> "InputState":
         return cls(sequence, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0)
+
+
+@dataclass(frozen=True)
+class ButtonEvent:
+    sequence: int
+    buttons: int
+
+    def encode(self) -> bytes:
+        return f"BTN,{self.sequence},{self.buttons}\n".encode("ascii")

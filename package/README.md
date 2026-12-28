@@ -76,17 +76,23 @@ omitted, because the bootloader uses the USB interface independently.
 Start the verified PG-SW038 relay with:
 
 ```powershell
-uv run --project package hover-relay --hid --hid-index 2 --port COM4 --rate 30
+uv run --project package hover-relay --hid --hid-index 2 --port COM4 --rate 30 --input-rate 200
 ```
 
 The serial protocol is newline-delimited ASCII:
 
 ```text
 JOY,sequence,leftX,leftY,rightX,rightY,leftTrigger,rightTrigger,buttons
+BTN,sequence,buttons
 ```
 
-The ESP32 stops movement input and returns throttle toward zero if no packet is
-received for 250 ms.
+Analogue values are decimated to `--rate` (30 Hz by default), while HID input
+is sampled up to `--input-rate` (200 Hz by default). Button-state transitions
+are sent as `BTN` packets so short presses are not lost between analogue
+samples. Up to four queued button events are sent per relay cycle; events older
+than 350 ms are discarded to prevent stale input from flooding the serial
+link. The ESP32 stops movement input and returns throttle toward zero if no
+packet is received for 250 ms.
 
 ## Development and diagnostics
 

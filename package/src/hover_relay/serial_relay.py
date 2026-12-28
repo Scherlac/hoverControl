@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import serial
 
-from .protocol import InputState
+from .protocol import ButtonEvent, InputState
 
 
 class SerialRelay:
@@ -20,8 +20,8 @@ class SerialRelay:
     def __exit__(self, *_: object) -> None:
         self.close()
 
-    def send(self, state: InputState) -> None:
-        self._serial.write(state.encode())
+    def send(self, packet: InputState | ButtonEvent) -> None:
+        self._serial.write(packet.encode())
 
     def close(self) -> None:
         if self._serial.is_open:

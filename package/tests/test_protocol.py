@@ -1,4 +1,4 @@
-from hover_relay.protocol import InputState
+from hover_relay.protocol import ButtonEvent, InputState
 from hover_relay.hid_probe import decode_report
 
 
@@ -10,6 +10,10 @@ def test_encode_is_ascii_newline_delimited() -> None:
 
 def test_neutral_state_clears_all_inputs() -> None:
     assert InputState.neutral(12).encode() == b"JOY,12,0.0000,0.0000,0.0000,0.0000,0.0000,0.0000,0\n"
+
+
+def test_button_event_is_compact_and_ordered() -> None:
+    assert ButtonEvent(8, 0x0105).encode() == b"BTN,8,261\n"
 
 
 def test_decodes_pg_sw038_gamepad_report() -> None:
