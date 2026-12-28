@@ -1,1 +1,4 @@
 .build_cache
+package/.venv
+package/.pytest_cache
+__pycache__/

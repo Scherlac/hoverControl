@@ -18,6 +18,7 @@ This project implements a BLE (Bluetooth Low Energy) gamepad client for the ESP3
   - ESP32-C3 board
   - SSD1306 OLED display (72x40 pixels, I2C)
   - Xbox controller (for BLE connection)
+  - Optional iPega PG-SW038 bridge: see `package\README.md`
 
 ## Installation
 
@@ -70,6 +71,9 @@ Edit `build.ps1` to adjust:
 5. Left stick position shown as a circle on screen
 6. Right trigger controls throttle visualization
 
+For the iPega PG-SW038, use the PC bridge in `package\README.md`. The
+controller uses Bluetooth Classic while the ESP32-C3 supports BLE only.
+
 ## Project Structure
 
 - `esp32_c3_xbox_ui.ino`: Main Arduino sketch
@@ -84,6 +88,8 @@ Edit `build.ps1` to adjust:
 - **Compilation errors**: Ensure all libraries are installed via `install.ps1`
 - **Upload fails**: Try `.\build.ps1 reset` to reset the board
 - **No BLE connection**: Ensure Xbox controller is in pairing mode
+- **iPega connection**: Pair the controller with Windows, then run the PC
+  tester or relay from `package\README.md`
 
 ## Performance
 
