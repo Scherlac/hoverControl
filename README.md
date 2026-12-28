@@ -1,9 +1,36 @@
 
 
 
-# ESP32 C3 Xbox UI
+# ESP32-C3 controller UI and relay
 
-This project implements a BLE (Bluetooth Low Energy) gamepad client for the ESP32-C3 microcontroller, displaying Xbox controller input on an OLED screen. It uses the NimBLE stack for efficient BLE communication and U8g2 for graphics.
+This project contains two controller paths:
+
+1. The original ESP32-C3 BLE Xbox client in `hoverControl.ino`.
+2. A PC HID-to-USB relay for the Bluetooth Classic iPega PG-SW038 in
+   `package\`.
+
+The relay path is currently the verified path for the PG-SW038. The PC pairs
+with the controller over Bluetooth Classic, reads its HID reports, and sends
+newline-delimited input packets to the ESP32-C3 over USB serial.
+
+## System architecture
+
+```text
+iPega PG-SW038
+    Bluetooth Classic HID
+             |
+             v
+Windows PC / Python relay
+    USB CDC serial, 115200 baud
+             |
+             v
+ESP32-C3 relay sketch -> SSD1306 OLED over I2C
+```
+
+The ESP32-C3 supports Bluetooth Low Energy (BLE), but not Bluetooth Classic.
+Therefore it cannot connect directly to the PG-SW038 in its documented
+Bluetooth 3.0 mode. The controller-to-PC Bluetooth link and the
+PC-to-ESP32 USB link are separate transports.
 
 ## Prerequisites
 
@@ -19,6 +46,32 @@ This project implements a BLE (Bluetooth Low Energy) gamepad client for the ESP3
   - SSD1306 OLED display (72x40 pixels, I2C)
   - Xbox controller (for BLE connection)
   - Optional iPega PG-SW038 bridge: see `package\README.md`
+
+## ESP32-C3 development details
+
+- Board FQBN: `esp32:esp32:esp32c3`
+- The relay sketch uses GPIO 6 for SDA and GPIO 5 for SCL.
+- The display driver is U8g2 with a 128x64 SSD1306 buffer; the physical
+  72x40 display is drawn at an offset inside that buffer.
+- The relay serial speed is `115200` baud.
+- **USB CDC On Boot must be enabled**. Without
+  `--board-options CDCOnBoot=cdc`, flashing succeeds through the ROM
+  bootloader but the running sketch does not receive data through the native
+  USB Serial/JTAG COM port.
+- The relay applies a 250 ms input timeout and clears the throttle and stick
+  state if packets stop arriving.
+
+Build and upload the relay explicitly with USB CDC enabled:
+
+```powershell
+arduino-cli compile --fqbn esp32:esp32:esp32c3 `
+  --board-options CDCOnBoot=cdc package\esp32_c3_relay
+arduino-cli upload --fqbn esp32:esp32:esp32c3 `
+  --board-options CDCOnBoot=cdc --port COM4 package\esp32_c3_relay
+```
+
+The board may enumerate on a different COM port after reconnecting. Use
+`.\build.ps1 listports` or inspect Windows Device Manager before uploading.
 
 ## Installation
 
@@ -76,7 +129,10 @@ controller uses Bluetooth Classic while the ESP32-C3 supports BLE only.
 
 ## Project Structure
 
-- `esp32_c3_xbox_ui.ino`: Main Arduino sketch
+- `hoverControl.ino`: Original BLE Xbox client and OLED UI
+- `package\esp32_c3_relay\esp32_c3_relay.ino`: PC relay receiver and OLED UI
+- `package\src\hover_relay\`: Windows HID reader, protocol, and serial sender
+- `package\tests\`: Python protocol and HID parsing tests
 - `install.ps1`: Installation script
 - `build.ps1`: Build and management script
 - `Makefile`: Legacy makefile (replaced by `build.ps1`)
@@ -90,6 +146,12 @@ controller uses Bluetooth Classic while the ESP32-C3 supports BLE only.
 - **No BLE connection**: Ensure Xbox controller is in pairing mode
 - **iPega connection**: Pair the controller with Windows, then run the PC
   tester or relay from `package\README.md`
+- **COM port opens but relay writes time out**: Reflash with
+  `--board-options CDCOnBoot=cdc`; the default ESP32-C3 board option disables
+  application USB CDC even though upload still works.
+- **Controller is paired but SDL lists no gamepad**: Use the raw HID mode
+  documented in `package\README.md`. The PG-SW038 may appear as a generic
+  Bluetooth HID device rather than an SDL joystick.
 
 ## Performance
 
@@ -107,5 +169,16 @@ This project uses Arduino CLI for building instead of the Arduino IDE, providing
 - **Build Paths**: Switched from deprecated `--build-cache-path` to `--build-path` for better performance and reliability.
 - **Logging**: Implemented output redirection to `build.log` for clean console output and detailed error capture.
 - **Device Reset**: Added serial port manipulation for hardware reset, as Arduino CLI lacks a built-in reset command.
+
+The PG-SW038 was verified in Windows Android mode (`Y + Home` held for two
+seconds). Windows exposes it as a ShanWan HID device with VID `0x1949` and PID
+`0x0402`. Its gamepad HID interface uses report ID `7`, four unsigned 8-bit
+axes, a 16-bit button field, and two 8-bit trigger values. The Python relay
+normalizes axes to `-1.0..1.0`, triggers to `0.0..1.0`, and forwards the
+resulting `JOY` packet to the ESP32-C3.
+
+The current firmware is an input/display relay only. It does not drive motor
+outputs; motor control must be added separately after the input path and
+failsafe behavior are validated.
 
 The setup prioritizes reliability, with automated installation, comprehensive logging, and cross-platform compatibility. Check `build.log` after compilation for diagnostics.
