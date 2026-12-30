@@ -58,6 +58,9 @@ PC-to-ESP32 USB link are separate transports.
 - `hoverControl.ino` shares that I2C bus between the OLED, VL53L0X, and
   BMI160. The VL53L0X uses address `0x29`; the BMI160 should use `0x68`
   (SDO connected to GND) or `0x69` (SDO connected to 3.3 V).
+- The VL53L0X is configured with the Adafruit long-range profile. Distance
+  values are 16-bit millimeters; only measurements with range status `0` and
+  values from 0 to 2000 mm are accepted.
 - Connect sensor grounds to ESP32 ground and power the sensors from 3.3 V.
   Do not connect a 5 V I2C pull-up to the ESP32-C3.
 - The display driver is U8g2 with a 128x64 SSD1306 buffer; the physical

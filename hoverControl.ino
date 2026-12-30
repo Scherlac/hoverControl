@@ -90,13 +90,15 @@ void setupSensors() {
   Wire.setTimeOut(100);
   scanI2cBus();
 
-  tofReady = tof.begin(VL53L0X_I2C_ADDR, true, &Wire);
+  tofReady = tof.begin(VL53L0X_I2C_ADDR, true, &Wire,
+    Adafruit_VL53L0X::VL53L0X_SENSE_LONG_RANGE);
   if (!tofReady) {
     // Some modules need a short settling period before reference-SPAD calibration.
     delay(100);
     Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
     Wire.setClock(100000);
-    tofReady = tof.begin(VL53L0X_I2C_ADDR, true, &Wire);
+    tofReady = tof.begin(VL53L0X_I2C_ADDR, true, &Wire,
+      Adafruit_VL53L0X::VL53L0X_SENSE_LONG_RANGE);
   }
   if (tofReady) {
     tofDiagnosticActive = tof.startRangeContinuous(SENSOR_UPDATE_INTERVAL_MS);
@@ -134,7 +136,7 @@ void updateSensors() {
       tofRangeStatus = tof.readRangeStatus();
       tofDistanceMm = tof.readRangeResult();
       tofDriverStatus = tof.Status;
-      if (tofRangeStatus == 4) {
+      if (tofRangeStatus != 0 || tofDistanceMm > 2000) {
         tofDistanceMm = 0;
       }
     }
