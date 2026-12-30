@@ -15,8 +15,11 @@ XboxController controller;
 Adafruit_VL53L0X tof;
 DFRobot_BMI160 bmi160;
 bool tofReady = false;
+bool tofDiagnosticActive = false;
 bool bmiReady = false;
 uint16_t tofDistanceMm = 0;
+uint8_t tofRangeStatus = 255;
+int8_t tofDriverStatus = 0;
 int16_t bmiData[6] = {};
 
 // there is no 72x40 constructor in u8g2 hence the 72x40 screen is mapped in the middle of the 132x64 pixel buffer of the SSD1306 controller
@@ -84,7 +87,7 @@ void scanI2cBus() {
 void setupSensors() {
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
   Wire.setClock(100000);
-  Wire.setTimeOut(20);
+  Wire.setTimeOut(100);
   scanI2cBus();
 
   tofReady = tof.begin(VL53L0X_I2C_ADDR, true, &Wire);
@@ -96,10 +99,14 @@ void setupSensors() {
     tofReady = tof.begin(VL53L0X_I2C_ADDR, true, &Wire);
   }
   if (tofReady) {
-    tof.startRangeContinuous(SENSOR_UPDATE_INTERVAL_MS);
-    Serial.println("VL53L0X ready");
+    tofDiagnosticActive = tof.startRangeContinuous(SENSOR_UPDATE_INTERVAL_MS);
+    Serial.printf("VL53L0X ready, continuous ranging: %s\n",
+      tofDiagnosticActive ? "started" : "failed");
   } else {
     Serial.printf("VL53L0X initialization failed, status: %d\n", tof.Status);
+    tofDiagnosticActive = tof.startRangeContinuous(SENSOR_UPDATE_INTERVAL_MS);
+    Serial.printf("VL53L0X diagnostic ranging after init failure: %s\n",
+      tofDiagnosticActive ? "started" : "failed");
   }
 
   // DFRobot_BMI160::I2cInit() calls Wire.begin() without ESP32 pin arguments.
@@ -119,10 +126,17 @@ void setupSensors() {
 }
 
 void updateSensors() {
-  if (tofReady && tof.isRangeComplete()) {
-    tofDistanceMm = tof.readRangeResult();
-    if (tof.readRangeStatus() == 4) {
+  if (tofDiagnosticActive && tof.isRangeComplete()) {
+    tofDriverStatus = tof.Status;
+    if (tofDriverStatus != 0) {
       tofDistanceMm = 0;
+    } else {
+      tofRangeStatus = tof.readRangeStatus();
+      tofDistanceMm = tof.readRangeResult();
+      tofDriverStatus = tof.Status;
+      if (tofRangeStatus == 4) {
+        tofDistanceMm = 0;
+      }
     }
   }
 
@@ -135,17 +149,19 @@ void updateSensors() {
 }
 
 void logSensors() {
-  Serial.printf("tof:%umm gyro:%d,%d,%d accel:%d,%d,%d\n",
+  Serial.printf("tof:%umm status:%u driver:%d gyro:%d,%d,%d accel:%d,%d,%d\n",
     tofDistanceMm,
+    tofRangeStatus,
+    tofDriverStatus,
     bmiData[0], bmiData[1], bmiData[2],
     bmiData[3], bmiData[4], bmiData[5]);
 }
 
 void setup(void) {
   Serial.begin(9600);
+  setupSensors();
   controller.begin();
   controller.onValueChanged(onValueChanged);
-  setupSensors();
   u8g2.begin();
   u8g2.setContrast(127); // set contrast to maximum 
   u8g2.setBusClock(400000); //400kHz I2C 

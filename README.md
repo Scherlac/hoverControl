@@ -123,7 +123,14 @@ Use the build script for all compilation and upload tasks:
 .\build.ps1 monitor    # Monitor serial output
 .\build.ps1 listports  # List available boards/ports
 .\build.ps1 reset      # Reset the ESP32 device
+.\build.ps1 debug      # Reset, print board details, and capture sensor startup
+.\build.ps1 capture -Seconds 15 -LogFile tof-debug.log
 ```
+
+The `debug` and `capture` actions use COM6 by default, reset the board through
+USB CDC, print the I2C scan and sensor telemetry, and save the captured output
+to `debug.log` (or the path supplied with `-LogFile`). They do not upload
+firmware.
 
 ### Configuration
 
@@ -167,6 +174,12 @@ controller uses Bluetooth Classic while the ESP32-C3 supports BLE only.
   SDA/SCL wires and a stable 3.3 V supply. If it continues to fail while the
   BMI160 and OLED work, verify that the module is a genuine VL53L0X-compatible
   board; an I2C acknowledgment alone does not prove full VL53L0X compatibility.
+  Measure voltage directly between the ToF board's `VIN` and `GND`: the
+  project's I2C bus is intended to be 3.3 V. A measured 3.9 V must not be
+  connected to a bare VL53L0X VDD rail, and it can also overdrive ESP32 I2C
+  pull-ups if the module ties SDA/SCL to VIN. Only apply 3.9 V when the exact
+  breakout documentation confirms that its `VIN` input has a regulator and
+  level shifting; otherwise use a regulated 3.3 V supply.
 - **No BLE connection**: Ensure Xbox controller is in pairing mode
 - **iPega connection**: Pair the controller with Windows, then run the PC
   tester or relay from `package\README.md`

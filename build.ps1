@@ -3,17 +3,15 @@
 # Requires Arduino CLI installed (run install.ps1 first)
 
 param(
-    [string]$Action = "compile"
+    [string]$Action = "compile",
+    [int]$Seconds = 10,
+    [string]$LogFile = "debug.log"
 )
 
-# Ensure PATH includes the bin directory
+# Make the local Arduino CLI available for this process without changing the
+# user's persistent PATH.
 $extractPath = "${env:USERPROFILE}\bin"
-$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($userPath -notlike "*$extractPath*") {
-    $newPath = "$userPath;$extractPath"
-    [Environment]::SetEnvironmentVariable("Path", $newPath, "User")
-}
-$env:PATH = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
+$env:PATH = "$extractPath;$env:PATH"
 
 # Board configuration
 $FQBN = "esp32:esp32:esp32c3"
@@ -87,6 +85,56 @@ function ResetDevice {
     }
 }
 
+function CaptureSerial {
+    if ($Seconds -lt 1) {
+        throw "Seconds must be at least 1."
+    }
+
+    Write-Host "Resetting and capturing COM output for $Seconds second(s)..."
+    $serialPort = New-Object System.IO.Ports.SerialPort $PORT, 9600, None, 8, One
+    $serialPort.ReadTimeout = 250
+    $serialPort.DtrEnable = $false
+    $serialPort.RtsEnable = $false
+    try {
+        $serialPort.Open()
+        $serialPort.DiscardInBuffer()
+        $serialPort.RtsEnable = $true
+        Start-Sleep -Milliseconds 150
+        $serialPort.DtrEnable = $true
+        $serialPort.RtsEnable = $false
+
+        $deadline = (Get-Date).AddSeconds($Seconds)
+        $output = New-Object System.Text.StringBuilder
+        while ((Get-Date) -lt $deadline) {
+            $chunk = $serialPort.ReadExisting()
+            if ($chunk.Length -gt 0) {
+                [void]$output.Append($chunk)
+                Write-Host -NoNewline $chunk
+            }
+            Start-Sleep -Milliseconds 100
+        }
+
+        [System.IO.File]::WriteAllText($LogFile, $output.ToString())
+        Write-Host "`nSaved serial diagnostics to $LogFile"
+    } finally {
+        if ($serialPort.IsOpen) {
+            $serialPort.Close()
+        }
+        $serialPort.Dispose()
+    }
+}
+
+function Diagnose {
+    Write-Host "=== Arduino board/port ==="
+    & arduino-cli board list
+    Write-Host "`n=== Firmware configuration ==="
+    Write-Host "FQBN: $FQBN"
+    Write-Host "Port: $PORT"
+    Write-Host "USB:  $BOARD_OPTIONS"
+    Write-Host "I2C: SDA=GPIO5, SCL=GPIO6, expected ToF=0x29, BMI160=0x68/0x69"
+    CaptureSerial
+}
+
 switch ($Action.ToLower()) {
     "compile" { Compile }
     "upload" { Upload }
@@ -95,5 +143,8 @@ switch ($Action.ToLower()) {
     "monitor" { Monitor }
     "listports" { ListPorts }
     "reset" { ResetDevice }
-    default { Write-Host "Usage: .\build.ps1 [compile|upload|deploy|clean|monitor|listports|reset]"; exit 1 }
+    "capture" { CaptureSerial }
+    "debug" { Diagnose }
+    "diagnose" { Diagnose }
+    default { Write-Host "Usage: .\build.ps1 [compile|upload|deploy|clean|monitor|listports|reset|capture|debug] [-Seconds N] [-LogFile path]"; exit 1 }
 }
