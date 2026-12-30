@@ -33,13 +33,13 @@ connectors:
 
   TOF200C_VL53L0X:
     type: ToF Laser Distance Sensor
-    notes: Addr 0x29 (3cm-2m)
-    pinlabels: [VCC, GND, SDA, SCL]
+    notes: Addr 0x29 (3cm-2m); board pin is labelled VIN
+    pinlabels: [VIN, GND, SDA, SCL]
 
   GY_BMI160:
     type: 6DOF IMU (Accel + Gyro)
-    notes: Addr 0x68 (SA0 to GND)
-    pinlabels: [VCC, GND, SDA, SCL]
+    notes: Addr 0x68 (SDO to GND); board header order is VIN, GND, SCL, SDA
+    pinlabels: [VIN, GND, SCL, SDA]
 
   Servo_NBS003:
     type: NEEBRC NB-S003 Servo
@@ -100,41 +100,41 @@ cables:
 connections:
   # High-current propulsion
   -
-    - LiPo_Battery: [1-2]
-    - LiPo_to_ESC: [1-2]
-    - ESC_20A: [1-2]
+    - LiPo_Battery: [1, 2]
+    - LiPo_to_ESC: [1, 2]
+    - ESC_20A: [1, 2]
   -
-    - ESC_20A: [5-7]
-    - Motor_Phases: [1-3]
-    - Brushless_Motor: [1-3]
+    - ESC_20A: [5, 6, 7]
+    - Motor_Phases: [1, 2, 3]
+    - Brushless_Motor: [1, 2, 3]
 
   # 5V Power regulation
   -
-    - LiPo_Battery: [1-2]
-    - LiPo_to_BEC: [1-2]
-    - BEC_5V: [1-2]
+    - LiPo_Battery: [1, 2]
+    - LiPo_to_BEC: [1, 2]
+    - BEC_5V: [1, 2]
   -
-    - BEC_5V: [3-4]
-    - Power_5V_ESP32: [1-2]
+    - BEC_5V: [3, 4]
+    - Power_5V_ESP32: [1, 2]
     - ESP32_C3: [1, 3]
   -
-    - BEC_5V: [3-4]
-    - Power_5V_Servo: [1-2]
-    - Servo_NBS003: [1-2]
+    - BEC_5V: [3, 4]
+    - Power_5V_Servo: [1, 2]
+    - Servo_NBS003: [1, 2]
 
   # I2C Star Hub (3.3V via XF25-BL)
   -
-    - ESP32_C3: [2-5]
-    - I2C_Feed: [1-4]
-    - Breadboard_XF25: [1-4]
+    - ESP32_C3: [2, 3, 4, 5]
+    - I2C_Feed: [1, 2, 3, 4]
+    - Breadboard_XF25: [1, 2, 3, 4]
   -
-    - Breadboard_XF25: [1-4]
-    - I2C_To_TOF: [1-4]
-    - TOF200C_VL53L0X: [1-4]
+    - Breadboard_XF25: [1, 2, 3, 4]
+    - I2C_To_TOF: [1, 2, 3, 4]
+    - TOF200C_VL53L0X: [1, 2, 3, 4]
   -
-    - Breadboard_XF25: [1-4]
-    - I2C_To_BMI: [1-4]
-    - GY_BMI160: [1-4]
+    - Breadboard_XF25: [1, 2, 3, 4]
+    - I2C_To_BMI: [1, 2, 3, 4]
+    - GY_BMI160: [1, 2, 4, 3]
 
   # Control Signals
   -
@@ -143,5 +143,5 @@ connections:
     - Servo_NBS003: [3]
   -
     - ESP32_C3: [7, 3]
-    - ESC_Control: [1-2]
-    - ESC_20A: [3-4]
+    - ESC_Control: [1, 2]
+    - ESC_20A: [3, 4]
