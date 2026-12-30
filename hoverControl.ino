@@ -7,9 +7,17 @@
 
 constexpr uint8_t I2C_SDA_PIN = 5;
 constexpr uint8_t I2C_SCL_PIN = 6;
+constexpr uint8_t SERVO_PIN = 0;
+constexpr uint8_t ESC_PIN = 1;
 constexpr uint8_t BMI160_I2C_ADDRESS = 0x68;
 constexpr uint32_t SENSOR_UPDATE_INTERVAL_MS = 50;
 constexpr uint32_t SENSOR_LOG_INTERVAL_MS = 500;
+constexpr uint32_t ESC_ARM_DELAY_MS = 3000;
+constexpr int SERVO_CENTER_US = 1500;
+constexpr int ESC_MIN_US = 1000;
+constexpr int ESC_MAX_US = 2000;
+constexpr uint8_t PWM_RESOLUTION_BITS = 14;
+constexpr uint32_t PWM_DUTY_MAX = (1UL << PWM_RESOLUTION_BITS) - 1;
 
 XboxController controller;
 Adafruit_VL53L0X tof;
@@ -32,6 +40,12 @@ int yOffset = 24; // = (64-h)/2
 int size =39;
 float throtle = 0.0;
 float targetThrotle = 0.0;
+int targetServoUs = SERVO_CENTER_US;
+uint32_t lastControllerInputMs = 0;
+uint32_t escArmRequestMs = 0;
+bool escArmed = false;
+bool previousArmButton = false;
+bool previousModeButton = false;
 int i = 0;
 int delta = size / 2 - size / 5;
 int x;
@@ -41,6 +55,10 @@ int mode = 1; // 0: direct , 1: smooth , 2: additive
 #define THROTLE_MAX 1.0
 #define THROTLE_min 0.0
 
+uint32_t pulseToDuty(int pulseUs) {
+  return (pulseUs * PWM_DUTY_MAX) / 20000UL;
+}
+
 void onValueChanged(XboxControlsState &s) {
   // SRC: https://github.com/tbekas/BLE-Gamepad-Client/blob/0.11.0/src/xbox/XboxControlsState.cpp#L39
   Serial.printf("lx:%.2f,ly:%.2f,rx:%.2f,ry:%.2f\n",
@@ -49,12 +67,63 @@ void onValueChanged(XboxControlsState &s) {
   x = (int)(s.leftStickX * delta); // s.leftStickX -->  -1..1 ; delta 40/2 -> 20 ;  40/5  -> 8  20 -8  --> -12...12
   y = (int)(s.leftStickY * delta);
   targetThrotle = s.rightTrigger - s.leftTrigger;
+  targetServoUs = constrain(
+    SERVO_CENTER_US + (int)(s.leftStickX * 500.0f), 1000, 2000);
+  lastControllerInputMs = millis();
+
+  if (s.buttonB && !previousArmButton) {
+    if (escArmed) {
+      escArmed = false;
+      targetThrotle = 0.0;
+      Serial.println("ESC disarmed");
+    } else if (s.rightTrigger <= 0.05f && s.leftTrigger <= 0.05f) {
+      escArmRequestMs = millis();
+      escArmed = true;
+      Serial.println("ESC arm requested; throttle must remain at minimum");
+    } else {
+      Serial.println("ESC arm rejected: release right trigger first");
+    }
+  }
+  previousArmButton = s.buttonB;
 
   // mode switch - press A button to switch modes
-  if (s.buttonA != 0) {
+  if (s.buttonA && !previousModeButton) {
     mode = (mode + 1) % 3;  // mode 0 --> mode + 1 -> 1 --> 1 % 3 --> 1
   }
+  previousModeButton = s.buttonA;
   
+}
+
+void setupActuators() {
+  if (!ledcAttach(SERVO_PIN, 50, PWM_RESOLUTION_BITS) ||
+      !ledcAttach(ESC_PIN, 50, PWM_RESOLUTION_BITS)) {
+    Serial.println("PWM setup failed; outputs remain disabled");
+    return;
+  }
+  ledcWrite(SERVO_PIN, pulseToDuty(SERVO_CENTER_US));
+  ledcWrite(ESC_PIN, pulseToDuty(ESC_MIN_US));
+  Serial.println("Servo centered; ESC output held at minimum");
+}
+
+void updateActuators() {
+  const uint32_t now = millis();
+  const bool controllerTimedOut = !controller.isConnected();
+
+  const int servoPulseUs = controllerTimedOut ? SERVO_CENTER_US : targetServoUs;
+  ledcWrite(SERVO_PIN, pulseToDuty(servoPulseUs));
+
+  if (controllerTimedOut) {
+    escArmed = false;
+    targetThrotle = 0.0;
+    throtle = 0.0;
+  }
+
+  int escPulseUs = ESC_MIN_US;
+  if (escArmed && now - escArmRequestMs >= ESC_ARM_DELAY_MS) {
+    escPulseUs = ESC_MIN_US +
+      (int)(constrain(throtle, 0.0f, 1.0f) * (ESC_MAX_US - ESC_MIN_US));
+  }
+  ledcWrite(ESC_PIN, pulseToDuty(escPulseUs));
 }
 
 
@@ -161,6 +230,7 @@ void logSensors() {
 
 void setup(void) {
   Serial.begin(9600);
+  setupActuators();
   setupSensors();
   controller.begin();
   controller.onValueChanged(onValueChanged);
@@ -224,6 +294,8 @@ void loop() {
     // 0.1 sec
     myprogi(-x, y, (int)(throtle*40.0));
   }
+
+  updateActuators();
 
   // if ( (i % 12) == 0) {
   //   Serial.printf("ping");

@@ -219,8 +219,12 @@ resulting `JOY` packet to the ESP32-C3. `BTN` packets carry button-state
 transitions independently so decimating analogue samples does not discard
 short button presses.
 
-The current firmware is an input/display relay only. It does not drive motor
-outputs; motor control must be added separately after the input path and
-failsafe behavior are validated.
+The firmware now generates safe PWM outputs on GPIO0 (servo) and GPIO1 (ESC).
+The left-stick X axis controls steering, the right-minus-left trigger value
+controls throttle, and B toggles ESC arm/disarm. A cycles the selectable
+throttle modes: mode 0 is direct, mode 1 is smooth (the default), and mode 2
+is additive. Arming is accepted only with both triggers released, holds the
+ESC at minimum for three seconds, and disarms when the controller disconnects.
+Test with the propeller removed and the servo mechanically unloaded.
 
 The setup prioritizes reliability, with automated installation, comprehensive logging, and cross-platform compatibility. Check `build.log` after compilation for diagnostics.
