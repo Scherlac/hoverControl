@@ -41,9 +41,13 @@ PC-to-ESP32 USB link are separate transports.
   - BLE-Gamepad-Client by Tomasz Bekas
   - NimBLE-Arduino by h2zero
   - U8g2 by olikraus
+  - Adafruit VL53L0X
+  - DFRobot BMI160
 - **Hardware**:
   - ESP32-C3 board
   - SSD1306 OLED display (72x40 pixels, I2C)
+  - TOF200C-VL53L0X distance sensor
+  - GY-BMI160 inertial sensor
   - Xbox controller (for BLE connection)
   - Optional iPega PG-SW038 bridge: see `package\README.md`
 
@@ -51,6 +55,11 @@ PC-to-ESP32 USB link are separate transports.
 
 - Board FQBN: `esp32:esp32:esp32c3`
 - The relay sketch uses GPIO 6 for SDA and GPIO 5 for SCL.
+- `hoverControl.ino` shares that I2C bus between the OLED, VL53L0X, and
+  BMI160. The VL53L0X uses address `0x29`; the BMI160 should use `0x68`
+  (SDO connected to GND) or `0x69` (SDO connected to 3.3 V).
+- Connect sensor grounds to ESP32 ground and power the sensors from 3.3 V.
+  Do not connect a 5 V I2C pull-up to the ESP32-C3.
 - The display driver is U8g2 with a 128x64 SSD1306 buffer; the physical
   72x40 display is drawn at an offset inside that buffer.
 - The relay serial speed is `115200` baud.
@@ -90,6 +99,10 @@ This script:
 - Installs the ESP32 core
 - Installs necessary Arduino libraries
 - Updates the system PATH for Arduino CLI
+
+The direct Xbox sketch reports sensor initialization and readings at 9600 baud.
+A missing sensor is reported but does not prevent the controller and OLED from
+running.
 
 ## Building and Uploading
 

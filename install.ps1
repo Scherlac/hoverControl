@@ -91,4 +91,18 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
+Write-Host "Installing Adafruit VL53L0X library..."
+arduino-cli lib install "Adafruit_VL53L0X"
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Failed to install Adafruit VL53L0X."
+    exit 1
+}
+
+Write-Host "Installing DFRobot BMI160 library..."
+arduino-cli lib install "DFRobot_BMI160"
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "Failed to install DFRobot BMI160."
+    exit 1
+}
+
 Write-Host "Installation complete."

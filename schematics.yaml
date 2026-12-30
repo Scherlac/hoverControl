@@ -1,0 +1,147 @@
+metadata:
+  title: ESP32-C3 Sensor + Servo + Brushless ESC
+  notes: |
+    I2C Bus (3.3V, 400kHz) routed via XF25-BL mini breadboard (star topology)
+    Power: 2-4S LiPo -> ESC (high current) & External 5V BEC -> ESP32 5V + Servo
+
+connectors:
+  LiPo_Battery:
+    type: 2-4S LiPo Battery
+    pinlabels: [VBAT+, GND]
+
+  BEC_5V:
+    type: External 5V BEC (>=2A)
+    notes: Required because ESC has NO BEC
+    pinlabels: [IN+, IN-, 5V_OUT, GND]
+
+  ESC_20A:
+    type: 20A Brushless ESC (BLHeli-S, No BEC)
+    pinlabels: [BAT+, GND, SIG (PWM/DSHOT), SIG_GND, Phase A, Phase B, Phase C]
+
+  Brushless_Motor:
+    type: 3-Phase Brushless Motor
+    pinlabels: [Phase A, Phase B, Phase C]
+
+  ESP32_C3:
+    type: SX ESP32-C3 SuperMini (0.42" OLED)
+    pinlabels: [5V, 3V3, GND, GPIO6 (SDA), GPIO5 (SCL), GPIO0 (Servo), GPIO1 (ESC)]
+
+  Breadboard_XF25:
+    type: XF25-BL Mini Breadboard (5x5)
+    notes: I2C Star Distribution Hub
+    pinlabels: [3V3_Bus, GND_Bus, SDA_Bus, SCL_Bus]
+
+  TOF200C_VL53L0X:
+    type: ToF Laser Distance Sensor
+    notes: Addr 0x29 (3cm-2m)
+    pinlabels: [VCC, GND, SDA, SCL]
+
+  GY_BMI160:
+    type: 6DOF IMU (Accel + Gyro)
+    notes: Addr 0x68 (SA0 to GND)
+    pinlabels: [VCC, GND, SDA, SCL]
+
+  Servo_NBS003:
+    type: NEEBRC NB-S003 Servo
+    notes: 4.8-6.0V, 950mA stall
+    pinlabels: [V+ (Red), GND (Brown/Black), SIG (Orange/Yellow)]
+
+cables:
+  LiPo_to_ESC:
+    wirecount: 2
+    colors: [RD, BK]
+    wirelabels: [VBAT+, GND]
+
+  LiPo_to_BEC:
+    wirecount: 2
+    colors: [RD, BK]
+    wirelabels: [VBAT+, GND]
+
+  Motor_Phases:
+    wirecount: 3
+    colors: [BK, BK, BK]
+    wirelabels: [A, B, C]
+
+  Power_5V_ESP32:
+    wirecount: 2
+    colors: [RD, BK]
+    wirelabels: [5V, GND]
+
+  Power_5V_Servo:
+    wirecount: 2
+    colors: [RD, BK]
+    wirelabels: [5V, GND]
+
+  I2C_Feed:
+    wirecount: 4
+    colors: [RD, BK, BU, YE]
+    wirelabels: [3.3V, GND, SDA, SCL]
+
+  I2C_To_TOF:
+    wirecount: 4
+    colors: [RD, BK, BU, YE]
+    wirelabels: [3.3V, GND, SDA, SCL]
+
+  I2C_To_BMI:
+    wirecount: 4
+    colors: [RD, BK, BU, YE]
+    wirelabels: [3.3V, GND, SDA, SCL]
+
+  PWM_Servo:
+    wirecount: 1
+    colors: [OG]
+    wirelabels: [Servo_PWM]
+
+  ESC_Control:
+    wirecount: 2
+    colors: [WH, BK]
+    wirelabels: [ESC_SIG, GND]
+
+connections:
+  # High-current propulsion
+  -
+    - LiPo_Battery: [1-2]
+    - LiPo_to_ESC: [1-2]
+    - ESC_20A: [1-2]
+  -
+    - ESC_20A: [5-7]
+    - Motor_Phases: [1-3]
+    - Brushless_Motor: [1-3]
+
+  # 5V Power regulation
+  -
+    - LiPo_Battery: [1-2]
+    - LiPo_to_BEC: [1-2]
+    - BEC_5V: [1-2]
+  -
+    - BEC_5V: [3-4]
+    - Power_5V_ESP32: [1-2]
+    - ESP32_C3: [1, 3]
+  -
+    - BEC_5V: [3-4]
+    - Power_5V_Servo: [1-2]
+    - Servo_NBS003: [1-2]
+
+  # I2C Star Hub (3.3V via XF25-BL)
+  -
+    - ESP32_C3: [2-5]
+    - I2C_Feed: [1-4]
+    - Breadboard_XF25: [1-4]
+  -
+    - Breadboard_XF25: [1-4]
+    - I2C_To_TOF: [1-4]
+    - TOF200C_VL53L0X: [1-4]
+  -
+    - Breadboard_XF25: [1-4]
+    - I2C_To_BMI: [1-4]
+    - GY_BMI160: [1-4]
+
+  # Control Signals
+  -
+    - ESP32_C3: [6]
+    - PWM_Servo: [1]
+    - Servo_NBS003: [3]
+  -
+    - ESP32_C3: [7, 3]
+    - ESC_Control: [1-2]
+    - ESC_20A: [3-4]

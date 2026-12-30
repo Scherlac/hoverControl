@@ -1,10 +1,23 @@
 #include <Arduino.h>
 #include <BLEGamepadClient.h>
+#include <Adafruit_VL53L0X.h>
+#include <DFRobot_BMI160.h>
 #include <U8g2lib.h>
 #include <Wire.h>
 
+constexpr uint8_t I2C_SDA_PIN = 6;
+constexpr uint8_t I2C_SCL_PIN = 5;
+constexpr uint8_t BMI160_I2C_ADDRESS = 0x68;
+constexpr uint32_t SENSOR_UPDATE_INTERVAL_MS = 50;
+constexpr uint32_t SENSOR_LOG_INTERVAL_MS = 500;
 
 XboxController controller;
+Adafruit_VL53L0X tof;
+DFRobot_BMI160 bmi160;
+bool tofReady = false;
+bool bmiReady = false;
+uint16_t tofDistanceMm = 0;
+int16_t bmiData[6] = {};
 
 // there is no 72x40 constructor in u8g2 hence the 72x40 screen is mapped in the middle of the 132x64 pixel buffer of the SSD1306 controller
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, U8X8_PIN_NONE, 6, 5);
@@ -53,10 +66,62 @@ void myprogi(int x, int y, int throtle) {
 
 }
 
+void setupSensors() {
+  Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
+  Wire.setTimeOut(20);
+
+  tofReady = tof.begin(VL53L0X_I2C_ADDR, false, &Wire);
+  if (tofReady) {
+    tof.startRangeContinuous(SENSOR_UPDATE_INTERVAL_MS);
+    Serial.println("VL53L0X ready");
+  } else {
+    Serial.println("VL53L0X initialization failed");
+  }
+
+  // DFRobot_BMI160::I2cInit() calls Wire.begin() without ESP32 pin arguments.
+  // Restore the board's I2C pins immediately after initialization.
+  uint8_t bmiAddress = BMI160_I2C_ADDRESS;
+  bmiReady = bmi160.I2cInit(bmiAddress) == BMI160_OK;
+  if (!bmiReady) {
+    bmiAddress = 0x69;
+    bmiReady = bmi160.I2cInit(bmiAddress) == BMI160_OK;
+  }
+  Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
+  if (bmiReady) {
+    Serial.printf("BMI160 ready at 0x%02X\n", bmiAddress);
+  } else {
+    Serial.println("BMI160 initialization failed; check address 0x68/0x69");
+  }
+}
+
+void updateSensors() {
+  if (tofReady && tof.isRangeComplete()) {
+    tofDistanceMm = tof.readRangeResult();
+    if (tof.readRangeStatus() == 4) {
+      tofDistanceMm = 0;
+    }
+  }
+
+  if (bmiReady) {
+    int8_t result = bmi160.getAccelGyroData(bmiData);
+    if (result != BMI160_OK) {
+      Serial.printf("BMI160 read failed: %d\n", result);
+    }
+  }
+}
+
+void logSensors() {
+  Serial.printf("tof:%umm gyro:%d,%d,%d accel:%d,%d,%d\n",
+    tofDistanceMm,
+    bmiData[0], bmiData[1], bmiData[2],
+    bmiData[3], bmiData[4], bmiData[5]);
+}
+
 void setup(void) {
   Serial.begin(9600);
   controller.begin();
   controller.onValueChanged(onValueChanged);
+  setupSensors();
   u8g2.begin();
   u8g2.setContrast(127); // set contrast to maximum 
   u8g2.setBusClock(400000); //400kHz I2C 
@@ -71,6 +136,18 @@ void loop() {
 
   delay(1);
   i++;
+
+  static uint32_t lastSensorUpdateMs = 0;
+  static uint32_t lastSensorLogMs = 0;
+  uint32_t now = millis();
+  if (now - lastSensorUpdateMs >= SENSOR_UPDATE_INTERVAL_MS) {
+    lastSensorUpdateMs = now;
+    updateSensors();
+  }
+  if (now - lastSensorLogMs >= SENSOR_LOG_INTERVAL_MS) {
+    lastSensorLogMs = now;
+    logSensors();
+  }
  
   if ((i % 33) == 0) {
     // 0.033 sec
