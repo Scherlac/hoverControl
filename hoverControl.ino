@@ -5,8 +5,8 @@
 #include <U8g2lib.h>
 #include <Wire.h>
 
-constexpr uint8_t I2C_SDA_PIN = 6;
-constexpr uint8_t I2C_SCL_PIN = 5;
+constexpr uint8_t I2C_SDA_PIN = 5;
+constexpr uint8_t I2C_SCL_PIN = 6;
 constexpr uint8_t BMI160_I2C_ADDRESS = 0x68;
 constexpr uint32_t SENSOR_UPDATE_INTERVAL_MS = 50;
 constexpr uint32_t SENSOR_LOG_INTERVAL_MS = 500;
@@ -20,7 +20,8 @@ uint16_t tofDistanceMm = 0;
 int16_t bmiData[6] = {};
 
 // there is no 72x40 constructor in u8g2 hence the 72x40 screen is mapped in the middle of the 132x64 pixel buffer of the SSD1306 controller
-U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, U8X8_PIN_NONE, 6, 5);
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(
+  U8G2_R0, U8X8_PIN_NONE, I2C_SCL_PIN, I2C_SDA_PIN);
 int width = 72;
 int height = 40;
 int xOffset = 28; // = (132-w)/2

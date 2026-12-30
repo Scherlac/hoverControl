@@ -2,7 +2,7 @@ metadata:
   title: ESP32-C3 Sensor + Servo + Brushless ESC
   notes: |
     I2C Bus (3.3V, 400kHz) routed via XF25-BL mini breadboard (star topology)
-    Power: 2-4S LiPo -> ESC (high current) & External 5V BEC -> ESP32 5V + Servo
+    Power: 2-4S LiPo -> ESC (high current) and external 5V BEC -> ESP32 5V + servo
 
 connectors:
   LiPo_Battery:
@@ -10,7 +10,7 @@ connectors:
     pinlabels: [VBAT+, GND]
 
   BEC_5V:
-    type: External 5V BEC (>=2A)
+    type: External 5V BEC (at least 2A)
     notes: Required because ESC has NO BEC
     pinlabels: [IN+, IN-, 5V_OUT, GND]
 
@@ -24,7 +24,7 @@ connectors:
 
   ESP32_C3:
     type: SX ESP32-C3 SuperMini (0.42" OLED)
-    pinlabels: [5V, 3V3, GND, GPIO6 (SDA), GPIO5 (SCL), GPIO0 (Servo), GPIO1 (ESC)]
+    pinlabels: [5V, 3V3, GND, GPIO6 (SCL), GPIO5 (SDA), GPIO0 (Servo), GPIO1 (ESC)]
 
   Breadboard_XF25:
     type: XF25-BL Mini Breadboard (5x5)
@@ -124,7 +124,7 @@ connections:
 
   # I2C Star Hub (3.3V via XF25-BL)
   -
-    - ESP32_C3: [2, 3, 4, 5]
+    - ESP32_C3: [2, 3, 5, 4]
     - I2C_Feed: [1, 2, 3, 4]
     - Breadboard_XF25: [1, 2, 3, 4]
   -

@@ -54,7 +54,7 @@ PC-to-ESP32 USB link are separate transports.
 ## ESP32-C3 development details
 
 - Board FQBN: `esp32:esp32:esp32c3`
-- The relay sketch uses GPIO 6 for SDA and GPIO 5 for SCL.
+- The ESP32-C3 board uses GPIO 6 for SCL and GPIO 5 for SDA.
 - `hoverControl.ino` shares that I2C bus between the OLED, VL53L0X, and
   BMI160. The VL53L0X uses address `0x29`; the BMI160 should use `0x68`
   (SDO connected to GND) or `0x69` (SDO connected to 3.3 V).
