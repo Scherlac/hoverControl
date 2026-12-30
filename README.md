@@ -160,6 +160,13 @@ controller uses Bluetooth Classic while the ESP32-C3 supports BLE only.
 - **Port not found**: Run `.\build.ps1 listports` to check available ports
 - **Compilation errors**: Ensure all libraries are installed via `install.ps1`
 - **Upload fails**: Try `.\build.ps1 reset` to reset the board
+- **VL53L0X is found at `0x29` but initialization reports status `-6`**:
+  the I2C wiring and address are working, but the sensor failed its internal
+  reference-SPAD ranging calibration. Power-cycle the ToF board, keep its
+  cover/window clear and pointed at a nearby matte target, and test with short
+  SDA/SCL wires and a stable 3.3 V supply. If it continues to fail while the
+  BMI160 and OLED work, verify that the module is a genuine VL53L0X-compatible
+  board; an I2C acknowledgment alone does not prove full VL53L0X compatibility.
 - **No BLE connection**: Ensure Xbox controller is in pairing mode
 - **iPega connection**: Pair the controller with Windows, then run the PC
   tester or relay from `package\README.md`

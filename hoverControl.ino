@@ -67,16 +67,39 @@ void myprogi(int x, int y, int throtle) {
 
 }
 
+void scanI2cBus() {
+  uint8_t deviceCount = 0;
+  Serial.println("I2C scan on SDA=GPIO5 SCL=GPIO6");
+  for (uint8_t address = 1; address < 128; address++) {
+    Wire.beginTransmission(address);
+    uint8_t error = Wire.endTransmission();
+    if (error == 0) {
+      Serial.printf("I2C device found at 0x%02X\n", address);
+      deviceCount++;
+    }
+  }
+  Serial.printf("I2C scan complete: %u device(s)\n", deviceCount);
+}
+
 void setupSensors() {
   Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
+  Wire.setClock(100000);
   Wire.setTimeOut(20);
+  scanI2cBus();
 
-  tofReady = tof.begin(VL53L0X_I2C_ADDR, false, &Wire);
+  tofReady = tof.begin(VL53L0X_I2C_ADDR, true, &Wire);
+  if (!tofReady) {
+    // Some modules need a short settling period before reference-SPAD calibration.
+    delay(100);
+    Wire.begin(I2C_SDA_PIN, I2C_SCL_PIN);
+    Wire.setClock(100000);
+    tofReady = tof.begin(VL53L0X_I2C_ADDR, true, &Wire);
+  }
   if (tofReady) {
     tof.startRangeContinuous(SENSOR_UPDATE_INTERVAL_MS);
     Serial.println("VL53L0X ready");
   } else {
-    Serial.println("VL53L0X initialization failed");
+    Serial.printf("VL53L0X initialization failed, status: %d\n", tof.Status);
   }
 
   // DFRobot_BMI160::I2cInit() calls Wire.begin() without ESP32 pin arguments.

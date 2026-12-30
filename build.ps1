@@ -20,13 +20,15 @@ $FQBN = "esp32:esp32:esp32c3"
 $SKETCH_DIR = "."
 $BUILD_CACHE = ".build_cache"
 $JOBS = 16  # Number of parallel jobs for compilation
-$PORT = "COM7"  # Replace with your actual port
+$PORT = "COM6"  # Replace with your actual port
+$BOARD_OPTIONS = "CDCOnBoot=cdc"
+$COMPILER_FLAGS = "compiler.cpp.extra_flags=-include Arduino.h"
 
 # Function to compile the sketch
 function Compile {
     Write-Host "Compiling the sketch..."
     $logFile = "build.log"
-    & arduino-cli compile --fqbn $FQBN --build-path $BUILD_CACHE --jobs $JOBS --log-file $logFile --log-level info $SKETCH_DIR
+    & arduino-cli compile --fqbn $FQBN --board-options $BOARD_OPTIONS --build-path $BUILD_CACHE --jobs $JOBS --build-property $COMPILER_FLAGS --log-file $logFile --log-level info $SKETCH_DIR
     if ($LASTEXITCODE -eq 0) {
         Write-Host "Compilation successful. Check $logFile for details."
     } else {
@@ -37,7 +39,7 @@ function Compile {
 # Function to upload to board
 function Upload {
     Write-Host "Uploading to board on port $PORT..."
-    & arduino-cli upload --fqbn $FQBN --port $PORT --input-dir $BUILD_CACHE $SKETCH_DIR
+    & arduino-cli upload --fqbn $FQBN --board-options $BOARD_OPTIONS --port $PORT --input-dir $BUILD_CACHE $SKETCH_DIR
 }
 
 # Function to compile and upload
@@ -63,7 +65,7 @@ function ListPorts {
 # Function to monitor serial output
 function Monitor {
     Write-Host "Monitoring serial output on port $PORT..."
-    & arduino-cli monitor --port $PORT --fqbn $FQBN
+    & arduino-cli monitor --port $PORT --fqbn $FQBN --board-options $BOARD_OPTIONS
 }
 
 # Function to reset the device
