@@ -77,6 +77,41 @@ PC-to-ESP32 USB link are separate transports.
 - The relay applies a 250 ms input timeout and clears the throttle and stick
   state if packets stop arriving.
 
+## WireViz wiring guide
+
+Open `schematics.yaml` in [WireViz Online](https://www.wireviz.app/) and
+generate the diagram from the YAML source. The connector pin order in the
+diagram is significant:
+
+| Device | Connector order / relevant signals |
+| --- | --- |
+| ESP32-C3 connector | 1=5V, 2=3V3, 3=GND, 4=GPIO6/SCL, 5=GPIO5/SDA, 6=GPIO0/servo, 7=GPIO1/ESC |
+| ToF module | 1=VIN, 2=GND, 3=SDA, 4=SCL |
+| BMI160 header | 1=VIN, 2=GND, 3=SCL, 4=SDA |
+
+The BMI160 connection is intentionally crossed in `schematics.yaml` so its
+physical SCL/SDA header order reaches ESP32 GPIO6/GPIO5 correctly. The shared
+I2C bus is therefore:
+
+```text
+ESP32 GPIO5 (SDA) ---- OLED SDA, ToF SDA, BMI160 SDA
+ESP32 GPIO6 (SCL) ---- OLED SCL, ToF SCL, BMI160 SCL
+ESP32 3V3        ----- sensor/module logic power
+ESP32 GND        ----- sensor and signal ground
+```
+
+For the actuator wires, GPIO0 is the servo signal and GPIO1 is the ESC signal.
+The servo red wire must be powered from a regulated 4.8–6.0 V supply; the
+ESP32 3.3 V pin is not a servo supply. The ESC in this design has no BEC, so
+its battery input must not be used to power the servo or sensors. Connect the
+servo and ESC signal grounds to ESP32 GND, but keep motor and servo current
+out of the ESP32 ground/power traces where possible. Never connect a 7.4 V
+propulsion rail to an ESP32, sensor, or servo logic pin.
+
+Before applying power, use the WireViz colors and labels as a continuity
+check, then verify with a meter that the I2C idle-high level is 3.3 V. Keep
+the propeller removed during all ESC tests.
+
 Build and upload the relay explicitly with USB CDC enabled:
 
 ```powershell
